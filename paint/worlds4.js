@@ -65,10 +65,10 @@ void mat(vec3 p,inout vec3 n,float m,float t,inout vec3 a,inout float walk,inout
  else if(m<38.5)a=vec3(.30,.60,.34);else if(m<39.5)a=vec3(.58,.28,.62);else if(m<40.5){a=mix(vec3(.36,.50,.66),vec3(.92,.88,.80),step(.5,fract(p.x*.12))*.5+step(.5,fract(p.y*.12))*.5);a*=.8+.3*vn(p.xy*2.);}
  else if(m<41.5)a=vec3(.46,.28,.18);else if(m<42.5)a=mix(vec3(.74,.80,.72),vec3(.86,.88,.78),step(.5,fract(p.x*.07)));else a=vec3(.94,.92,.86);}`}));
 /* a crystal cave: the word glows on the far wall */
-SIDES.push(world({side:1,key:'cave',name:'The Crystal Cave',eye:[0,8,-15],dir:[.02,-.10,1],fl:.98,sun:[.20,.90,-.38],sunC:[.92,.86,1.05],skyC:[.22,.24,.42],gndC:[.16,.13,.22],fogC:[.14,.14,.30],fogD:.0085,far:62,shC:[.58,.56,.70],
+SIDES.push(world({side:1,key:'cave',name:'The Crystal Cave',eye:[0,8,-15],dir:[.02,-.10,1],fl:.98,sun:[.20,.90,-.38],sunC:[1.15,1.05,1.30],skyC:[.32,.34,.58],gndC:[.24,.18,.32],fogC:[.18,.17,.38],fogD:.0065,far:62,shC:[.58,.56,.70],
  words:()=>stencil(["HE'S NOT\nDOWN HERE"],1024,512,190),wordAt:[-13,17,74],wordR:.12,signs:[8,9,10,11],near:[20,46],
  pal:['#e8c05a','#c96a3c','#d8d2e6','#5f86b8','#8a4f86','#4d8f86','#e6e0cf','#a03c3c','#6a5a8c'],crowd:115,troupe:['dig','echo','chain'],props:[8,9,13,14,17,18,19,21,27,11],hats:[14,14,4,5,13,23,10,24,12],hatty:.6,ein:{top:[.50,.46,.60]},rig:{far:170,shd:12,sn:18,step:.62,n:210},
- lamps:`const float LAMPK=.55;vec3 cpos(int i){return i==0?vec3(-15.,3.,16.):i==1?vec3(14.,4.,27.):i==2?vec3(-17.,4.,42.):i==3?vec3(19.,5.,52.):vec3(2.,3.,64.);}vec3 ccol(int i){return i==0?vec3(.30,.95,1.):i==1?vec3(1.,.42,.80):i==2?vec3(1.,.72,.28):i==3?vec3(.45,.62,1.):vec3(.45,1.,.66);}
+ lamps:`const float LAMPK=.55;vec3 cpos(int i){return i==0?vec3(-15.,3.,18.):i==1?vec3(14.,4.,27.):i==2?vec3(-17.,4.,42.):i==3?vec3(19.,5.,52.):vec3(2.,3.,64.);}vec3 ccol(int i){return i==0?vec3(.30,.95,1.):i==1?vec3(1.,.42,.80):i==2?vec3(1.,.72,.28):i==3?vec3(.45,.62,1.):vec3(.45,1.,.66);}
 vec3 lamps(vec3 p,vec3 n){vec3 s=vec3(0);for(int i=0;i<5;i++){vec3 l=cpos(i)+vec3(0,2.5,0)-p;float q=dot(l,l);s+=ccol(i)*52.*(max(dot(n,l)/sqrt(q),0.)*.75+.25)/(22.+q);}return s;}`,
  fogc:'vec3 fogc(vec3 d){return mix(vec3(.12,.16,.30),vec3(.24,.14,.32),smoothstep(-.4,.4,d.x));}',
  map:`float hexp(vec3 p,vec3 dir,float L,float r){vec3 w=normalize(dir),u=normalize(cross(w,vec3(.1,.2,1.))),v=cross(w,u);vec3 q=vec3(dot(p,u),dot(p,w),dot(p,v));vec2 k=abs(q.xz);float h=max(k.x*.866+k.y*.5,k.y)-r*mix(1.,.82,clamp(q.y/L,0.,1.));return max(h,(q.y-L+max(k.x*.866+k.y*.5,k.y)*1.3)*.62);}
@@ -82,7 +82,7 @@ vec3 sky(vec3 d){return vec3(.10,.10,.22);}
 void mat(vec3 p,inout vec3 n,float m,float t,inout vec3 a,inout float walk,inout vec3 em,inout float wet){
  if(m<1.5){a=mix(vec3(.36,.32,.42),vec3(.60,.52,.54),fbm(p.xz*.5));a*=.8+.3*vn(p.xz*3.);float lk=length((p.xz-vec2(8.,42.))*vec2(1.,.8))-9.5+2.*vn(p.xz*.3);walk=step(2.2,lk)*step(p.z,66.);}
  else if(m<2.5){a=vec3(.06,.16,.24);wet=.80;n=normalize(vec3((vn(p.xz*1.6)-.5)*.05,1.,(vn(p.xz*1.6+5.)-.5)*.05));}
- else if(m<3.5){a=mix(vec3(.28,.25,.38),vec3(.52,.44,.52),fbm(p.xy*.3+p.z*.1));a*=.75+.5*smoothstep(.3,.7,vn(vec2(p.y*1.4+fbm(p.xz*.2)*6.,1.)));float gl=smoothstep(.84,.95,vn3(p*3.6));em=gl*ccol(int(mod(floor(p.x*.1)+floor(p.y*.12)+20.,5.)))*.55;
+ else if(m<3.5){a=mix(vec3(.28,.25,.38),vec3(.52,.44,.52),fbm(p.xy*.3+p.z*.1));a*=.75+.5*smoothstep(.3,.7,vn(vec2(p.y*1.4+fbm(p.xz*.2)*6.,1.)));float gl=smoothstep(.80,.92,vn3(p*3.2));vec3 vc=ccol(int(mod(floor(p.x*.1)+floor(p.y*.12)+20.,5.)));em=gl*vc*.75+vc*.42*smoothstep(.035,.0,abs(vn3(p*.42+7.)-.5))*smoothstep(.35,.7,vn3(p*.23));
   vec2 u=(p.xy-vec2(-13.,17.))/vec2(15.,7.5)+.5;if(p.z>60.&&max(abs(u.x-.5),abs(u.y-.5))<.5){float w=texture(TX,u).r;em+=vec3(.24,.62,.50)*smoothstep(.35,.65,w)*(.55+.5*vn(p.xy*1.5));}}
  else{int i=int(m-9.5);vec3 c=ccol(i);float f=pow(1.-abs(n.z),1.);a=c*.5+.15;em=c*(.42+.65*f*vn3(p*1.1)+.20*step(.5,fract(p.y*.8+p.x*.5)));}}`}));
 /* the white town: the word is hanging out to dry */
