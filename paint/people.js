@@ -1,5 +1,5 @@
 /* One painter for every person in every world. Each person is a row of numbers: pose, clothes, hat, prop. */
-const PERSON_GLSL=`uniform sampler2D D,SG;uniform vec2 S;uniform float X,Y,Z,FL,fogD,ONLY;uniform vec3 RO,CF,CR,CU,SUN,sunC,skyC,gndC,fogC;flat in int id;in vec2 vq;layout(location=0) out vec4 o;
+const PERSON_GLSL=`uniform sampler2D D,SG;uniform vec2 S;uniform float X,Y,Z,FL,fogD,ONLY,HIDE;uniform vec3 RO,CF,CR,CU,SUN,sunC,skyC,gndC,fogC;flat in int id;in vec2 vq;layout(location=0) out vec4 o;
 vec4 g(int k){return texelFetch(D,ivec2(k,id),0);}
 vec3 pos,hL,hR,fL,fR,eL,eR,kL,kR,sL,sR,pel,chest,neck,topc,legc,skin,hairc,hatc,propc;float sc,turn,pitch,roll,hat,prop,hairT,lightv,pat,skirt,beard,wide,hyaw,hpitch,nose,smile,eyesT,seed,hero;
 mat3 HM;vec3 HC;float HS;vec3 gh;
@@ -88,7 +88,7 @@ float body(vec3 q,out float part){part=1.;vec3 t=q;
  float shoe=min(ell(q-fL-vec3(0,.045,.05),vec3(.052,.045,.115)),ell(q-fR-vec3(0,.045,.05),vec3(.052,.045,.115)));if(shoe<d){d=shoe;part=7.;}
  float hd=length(q-hL),hr2=length(q-hR);if(min(hd,hr2)<.15){bool lf=hd<hr2;vec3 H=lf?hL:hR;hd=hnd(q-H,normalize(H-(lf?eL:eR)),lf?-1.:1.,lf?step(2.5,prop):step(.5,prop));}else hd=min(hd,hr2)-.09;if(hd<d){d=hd;part=8.;}
  float pm,pr=propD(q,pm);if(pr<d){d=pr;part=pm;}
- vec3 h=transpose(HM)*(q-HC)/HS;gh=h;float v1=(fract(seed*17.3)-.5)*(1.-hero),v2=(fract(seed*29.7)-.5)*(1.-hero);float b0=length(h)-.42;if(b0*HS>d)return d;float hdS=1e3,hp=3.;
+ vec3 h=transpose(HM)*(q-HC)/HS;gh=h;float v1=(fract(seed*17.3)-.5)*(1.-hero),v2=(fract(seed*29.7)-.5)*(1.-hero);float b0=length(h)-.42;if(b0*HS>d||float(id)==HIDE)return d;float hdS=1e3,hp=3.;
  hdS=smin(ell(h-vec3(0,.02,-.01),vec3(.108,.125,.125)),ell(h-vec3(0,-.055-.012*v2,.02),vec3(.078+.030*v1,.092+.022*v2,.085)),.06);
  hdS=smin(hdS,cap(h,vec3(0,.012,.112),vec3(0,-.028,.112+.030*nose),.010,.019*sqrt(nose)),.022);
  hdS=smin(hdS,ell(vec3(abs(h.x),h.yz)-vec3(.108,-.005,-.01),vec3(.016,.032,.022)),.01);hdS=min(hdS,cap(h,vec3(0,-.09,-.02),vec3(0,-.20,-.04),.055,.06));
@@ -105,7 +105,8 @@ float body(vec3 q,out float part){part=1.;vec3 t=q;
  if(eyesT>1.5&&eyesT<2.5){vec3 s=vec3(abs(h.x),h.yz)-vec3(.044,.012,.128);float gl=length(vec2(length(s.xy)-.032,s.z))-.0045;gl=min(gl,cap(vec3(abs(h.x),h.yz),vec3(.076,.014,.125),vec3(.112,.016,.0),.004,.004));if(gl<hdS){hdS=gl;hp=18.;}}
  hdS*=HS;if(hdS<d){d=hdS;part=hp;}return d;}
 /* creases: at the elbows and knees, round the waist, and hanging down a skirt */
-float fold(vec3 q,float P){float f=0.;if(P<1.5){float e=min(length(q-eL),length(q-eR));f=.0075*exp(-e*11.)*sin(dot(q,vec3(38.,92.,30.))+seed*40.);float a=smoothstep(.24,.10,abs(q.y-pel.y-.10));f+=(vn3(vec3(q.x*11.+q.y*13.+seed*20.,q.y*10.,q.z*11.))-.5)*(.006+.012*a);}
+float wool(vec3 q){float u=q.x,L=length(q-sL),R=length(q-sR);vec3 A=q.x<0.?sL:sR,B=q.x<0.?eL:eR,C=q.x<0.?hL:hR;float a=length(q-A-(B-A)*clamp(dot(q-A,B-A)/dot(B-A,B-A),0.,1.)),b=length(q-B-(C-B)*clamp(dot(q-B,C-B)/dot(C-B,C-B),0.,1.));if(min(a,b)<.074&&abs(q.x)>.13){vec3 d=a<b?B-A:C-B;u=dot(q-A,normalize(cross(d,vec3(0,0,1))));}return sin(u*230.+1.6*sin(q.y*15.)*.6);}
+float fold(vec3 q,float P){float f=0.;if(P<1.5&&float(id)==HIDE)f+=.0011*wool(q);if(P<1.5){float e=min(length(q-eL),length(q-eR));f=.0075*exp(-e*11.)*sin(dot(q,vec3(38.,92.,30.))+seed*40.);float a=smoothstep(.24,.10,abs(q.y-pel.y-.10));f+=(vn3(vec3(q.x*11.+q.y*13.+seed*20.,q.y*10.,q.z*11.))-.5)*(.006+.012*a);}
  else if(skirt>.5)f=(vn(vec2(atan(q.z,q.x)*5.+seed*30.,q.y*1.3))-.5)*.034*smoothstep(1.02,.55,q.y);else{float e=min(length(q-kL),length(q-kR));f=.0058*exp(-e*9.)*sin(dot(q,vec3(24.,70.,20.))+seed*30.+5.*vn3(q*7.+seed*9.))+(vn3(q*vec3(16.,7.,16.)+seed*20.)-.5)*.008;}return f;}
 vec3 stripes(vec3 c,vec3 q){float f=pat;if(f<.5)return c;if(f<1.5)return mix(c,vec3(.93,.88,.78),step(0.,sin(q.y*62.)));if(f<2.5)return c*(.70+.42*step(0.,sin(q.x*46.)*sin(q.y*46.)));if(f<3.5)return q.z>pel.z&&abs(q.x)<.075?vec3(.93,.90,.82):c;if(f<4.5)return q.z>.0&&abs(q.x)<.13&&q.y<chest.y-.1?vec3(.92,.89,.82):c;if(f<5.5)return mix(c,vec3(.94,.90,.80),smoothstep(.022,.016,length(fract(q.xy*vec2(9.,9.)+vec2(floor(q.y*9.)*.5,0.))-.5)*.11*.9));if(f<6.5)return mix(c,vec3(.95,.92,.84),smoothstep(.0,.012,abs(q.x)-.155*wide)+step(0.,q.z)*step(chest.y-.09,q.y)*step(abs(q.x),(q.y-chest.y+.09)*.55));if(f<7.5)return mix(c,vec3(.93,.88,.78),smoothstep(.02,.015,abs(q.y-chest.y+.16)));if(f<8.5)return mix(c,c*.45,step(0.,sin(q.x*70.)));return mix(c,vec3(.95,.78,.30),smoothstep(.014,.010,length(vec2(q.x,mod(q.y,.085)-.042)))*step(0.,q.z));}
 void main(){if(ONLY>=0.&&float(id)!=ONLY)discard;setup();vec2 p2=(gl_FragCoord.xy-.5*S)/S.y/Z+vec2(X,Y);vec3 rd=normalize(CF*FL+CR*p2.x+CU*p2.y);
@@ -137,6 +138,7 @@ void main(){if(ONLY>=0.&&float(id)!=ONLY)discard;setup();vec2 p2=(gl_FragCoord.x
  else if(P<10.5){al=prop==2.?(fract(floor(q.x*9.)*.37+seed)>.5?vec3(.84,.26,.14):vec3(.93,.70,.22)):prop==9.?vec3(.84,.69,.33):propc.gbr;if(prop==12.)al=mix(propc,vec3(.95,.91,.82),step(0.,sin((q.x-hR.x)*19.)));}
  else if(P<11.5)al=vec3(.93,.90,.82);else if(P<12.5)al=vec3(.56,.58,.62);else if(P<13.5)al=vec3(.16,.12,.11);else if(P<14.5)al=vec3(2.6,1.9,.8);else if(P<15.5)al=vec3(.86,.30,.12);else if(P<16.5)al=mix(vec3(.50,.62,.70),vec3(.90,.88,.82),smoothstep(.02,-.05,q.y-(hL.y+hR.y)*.5-.06));else if(P<17.5)al=mix(vec3(.45,.65,.75),vec3(.85,.45,.25),smoothstep(-.02,.02,q.y-(hL.y+hR.y)*.5+.06*sin(q.x*14.)));else if(P<18.5)al=vec3(.12,.10,.10);else{vec2 u=(q.xy-(hL.xy+hR.xy)*.5-vec2(0,.02))/vec2(.58,.318)*vec2(-1.,1.)+.5;float k=g(13).w;al=vec3(.62,.50,.36);if(n.z>.5&&max(abs(u.x-.5),abs(u.y-.5))<.5){vec2 c=vec2(mod(k,8.),7.-floor(k/8.));al=pow(textureLod(SG,(c+clamp(u,.01,.99))/vec2(8.,8.),max(0.,log2(880.*px*1.6))).rgb,vec3(1.9));}}
  if(P<2.5&&px<.012){float e2=.004,f0=0.;vec3 G=vec3(0);for(int j=min(0,id);j<4;j++){vec3 v=j==1?vec3(1,0,0):j==2?vec3(0,1,0):j==3?vec3(0,0,1):vec3(0);float f=fold(q+v*e2,P);if(j==0)f0=f;else G+=v*(f-f0);}G/=e2;n=normalize(n-(G-n*dot(G,n))*.9);al*=clamp(1.+f0*16.,.72,1.16);}
+ if(P<1.5&&float(id)==HIDE&&length(q-hL)>.10&&length(q-hR)>.10)al*=.80+.26*smoothstep(-.7,.5,wool(q));
  vec3 nw=n;nw.xz=T*n.xz;
  float oc=clamp(.55+q.y*.42,.55,1.);float df=max(dot(nw,SUN),0.);vec3 c=al*(sunC*df*lightv+mix(gndC,skyC,.5+.5*nw.y)*oc);float dist=t*sc;c=mix(c,fogC,1.-exp(-dist*fogD));c=c/(1.+c*.34)*1.16;
  o=vec4(pow(clamp(c,0.,1.),vec3(.4545*1.55)),.56+.10*fract(seed*13.7)+(P>2.5&&P<6.6?.02:0.));gl_FragDepth=1.-1./(1.+dist*.05);}`;

@@ -13,5 +13,6 @@ const SITTINGS=[
  {on:[-.92,.42,.22],more:[[.05,-.90,.62]],s:.006,yaw:.48,roll:.0,gz:[.025,.01],lid:.095,sm:-1.0,pat:2,acc:1,sun:[.60,.60,.52],key:[1.9,1.85,1.10],bg:['#2f5a44','#b9cc7c']},
  {on:[-.265,.29,.86],more:[[.88,-.02,.10]],s:.0055,yaw:-.10,roll:-.14,gz:[.0,.04],lid:.115,sm:-1.6,pat:1,acc:3,sun:[-.50,.68,.53],key:[2.2,1.95,1.6],bg:['#5f9ad0','#f3e3b8']}];
 const localToView=(g,s)=>{let[x,y,z]=g,a=s.yaw,c=Math.cos(a),n=Math.sin(a);[x,z]=[c*x+n*z,-n*x+c*z];a=s.roll;c=Math.cos(a);n=Math.sin(a);[x,y]=[c*x+n*y,-n*x+c*y];const k=2.15/(7.6-z);return[x*k,(y+.42)*k]};
-function portrait(i){const s=SITTINGS[i],c=localToView(s.on,s),fk=[];for(let j=0;j<6;j++)fk.push(9,9,.001,0);const sz=Math.min(s.s,.0060),spots=s.spots||[[...c,.7+i*.9,2.6],...(s.more||[]).map((g,j)=>[...localToView(g,s),1.9+i+j*1.3,2.5])];
- return{portrait:true,key:'einstein',glsl:EINSTEIN,tile:80,doors:spots.map(([cx,cy,ang,thin])=>({cx,cy,s:sz,ang,thin})),uni:{RT:[s.roll,s.yaw],GZ:s.gz,LID:s.lid,SM:s.sm,PAT:s.pat,ACC:s.acc,SUN:V.norm(s.sun),KEY:s.key,TC:PLACES[i].ein.top.map(v=>v*1.05),BGA:hex(s.bg[0]),BGB:hex(s.bg[1]),FK:fk}}}
+function portrait(i){const s=SITTINGS[i],c=localToView(s.on,s),sz=Math.min(s.s,.0060),spots=s.spots||[[...c,.7+i*.9,2.6],...(s.more||[]).map((g,j)=>[...localToView(g,s),1.9+i+j*1.3,2.5])];
+ return{portrait:true,host:PLACES[i],who:i,key:'at'+i,tile:96,doors:spots.map(([cx,cy,ang,thin])=>({cx,cy,s:sz,ang,thin})),uni:0}}
+function sitter(P,i){if(P.sit)return P.sit;const s=SITTINGS[i]||SITTINGS[8],C=P.cam,H=P.hero,L=.25+.75*H.light;return P.sit={RT:[s.roll,s.yaw],GZ:s.gz,LID:s.lid,SM:s.sm,PAT:s.pat,ACC:s.acc,SUN:V.norm([V.dot(C.SUN,C.CR),V.dot(C.SUN,C.CU),-V.dot(C.SUN,C.CF)]),KEY:V.mul(P.sunC,L),SKY:P.skyC,GND:P.gndC,FOG:P.fogC,TC:H.top}}
