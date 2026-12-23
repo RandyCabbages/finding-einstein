@@ -1,0 +1,17 @@
+/* Hand lettering: placards people hold up, and words worked into the scenery. */
+const LETTERS={ok:false,face:'"Averia Serif Libre",Georgia,serif'};
+Promise.race([document.fonts.load('700 90px "Averia Serif Libre"').catch(()=>0),new Promise(r=>setTimeout(r,3000))]).then(()=>LETTERS.ok=true);
+/* each says he isn't here in its own way; no two alike */
+const PLACARDS=[
+ ['NO EINSTEIN','HERE','#e9dfc6','#3a3040'],['DOODLE','','#e6d9b4','#2a2230'],['HE GETS','HAY FEVER','#c3d0d2','#5c3024'],['WRONG','SPECK','#c9a58c','#3a2430'],
+ ['E = NOT','HERE','#8fa394','#22302a'],['TOO OLD','FOR TOYS','#e2c9bd','#33406a'],['COLD.','VERY COLD.','#cfd6da','#2f4c66'],['CHECKED','UNDER THE BED','#d9d0e0','#4b3560'],
+ ['WE DUG.','NOTHING.','#cdbb98','#4a2b18'],['ARROW','','#ded6c0','#8a3a2a'],['TALLY','','#a59fac','#2c2634'],['HE HATES','THE DARK','#9db5b4','#23383c'],
+ ['LEFT TOWN.','RELATIVELY FAST.','#e6e0d0','#34527c'],["WHO'S",'ALBERT?','#dcb9a6','#3a2a30'],['ALBERT','MOVED OUT','#c9cfb0','#3b4a22'],['STILL','NOT HIM','#b4c2d4','#28364e']];
+function brush(c,t,x,y,size,w,ink,j=.05){c.font=`700 ${size}px ${LETTERS.face}`;const k=Math.min(1,w/c.measureText(t).width);size*=k;c.font=`700 ${size}px ${LETTERS.face}`;c.fillStyle=ink;c.textBaseline='middle';c.textAlign='left';const r=rng(t.length*37+t.charCodeAt(0));let X=x-c.measureText(t).width/2;for(const ch of t){c.save();c.translate(X+c.measureText(ch).width/2,y+(r()-.5)*size*j*2);c.rotate((r()-.5)*j*2.4);c.textAlign='center';c.fillText(ch,0,0);c.restore();X+=c.measureText(ch).width}}
+function placards(){const W=512,H=280,cv=document.createElement('canvas');cv.width=W*8;cv.height=H*5;const c=cv.getContext('2d');PLACARDS.forEach(([a,b,bg,ink],i)=>{c.save();c.translate(i%8*W,(i>>3)*H);c.beginPath();c.rect(0,0,W,H);c.clip();c.fillStyle=bg;c.fillRect(0,0,W,H);c.strokeStyle=ink;c.lineWidth=i%3?0:9;if(i%3==0)c.strokeRect(16,16,W-32,H-32);c.lineCap='round';
+  if(a=='DOODLE'){c.fillStyle='#fff';c.strokeStyle=ink;c.lineWidth=7;for(let k=0;k<11;k++){const t=Math.PI*(1.12-k*.124*.99);c.beginPath();c.arc(256+Math.cos(t)*88,128-Math.sin(t)*72,34,0,7);c.fill();c.stroke()}c.fillStyle='#f3c9a8';c.beginPath();c.ellipse(256,146,68,82,0,0,7);c.fill();c.stroke();c.fillStyle=ink;for(const x of[232,280]){c.beginPath();c.arc(x,132,7,0,7);c.fill()}c.fillStyle='#fff';c.beginPath();c.ellipse(256,178,42,15,0,0,7);c.fill();c.stroke();c.strokeStyle='#c22e1c';c.lineWidth=24;c.beginPath();c.moveTo(130,34);c.lineTo(382,246);c.moveTo(382,34);c.lineTo(130,246);c.stroke()}
+  else if(a=='ARROW'){c.fillStyle=ink;c.beginPath();for(const[x,y]of[[110,30],[190,118],[140,118],[140,240],[80,240],[80,118],[30,118]])c.lineTo(x,y);c.fill();brush(c,'GO',340,88,104,230,ink);brush(c,'BACK UP',345,194,84,280,ink)}
+  else if(a=='TALLY'){brush(c,'EINSTEINS: 0',256,82,76,440,ink);c.strokeStyle=ink;c.lineWidth=8;brush(c,'OTHER GUYS:',150,196,44,230,ink);for(let k=0;k<10;k++){const x=294+k*18+(k>4?14:0);c.beginPath();if(k%5<4){c.moveTo(x,158);c.lineTo(x+3,232)}else{c.moveTo(x-82,222);c.lineTo(x-4,166)}c.stroke()}}
+  else{brush(c,a,256,92,100,430,ink);brush(c,b,256,194,100,430,ink)}c.restore()});return cv}
+/* a word per cell, or one long line, as a white-on-black stencil for the scenery */
+function stencil(cells,W,H,size){const cv=document.createElement('canvas');cv.width=W*cells.length;cv.height=H;const c=cv.getContext('2d');c.fillStyle='#000';c.fillRect(0,0,cv.width,H);cells.forEach((t,i)=>{const L=t.split('\n');L.forEach((s,j)=>brush(c,s,(i+.5)*W,H*(j+.5)/L.length+H*.02,size,W*.92,'#fff',.02))});return cv}

@@ -19,6 +19,7 @@ body{margin:0;background:#c9b48a url(paint/fair.jpg) center/cover;color:var(--in
 #view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;opacity:0;transition:opacity 1.2s}
 #view.on{opacity:1}#view:active{cursor:grabbing}
 #ring{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#ring path{fill:none;stroke:var(--red);stroke-width:3.5;stroke-linecap:round}
 #ring circle{fill:none;stroke:var(--red);stroke-width:5;stroke-dasharray:14 7;stroke-linecap:round}
 button{font:inherit;color:var(--ink);background:var(--paper);border:0;border-radius:4px;min-height:44px;min-width:44px;padding:6px 16px;cursor:pointer;box-shadow:0 2px 0 #0005}
 button:hover{background:#ffe9b8}button:disabled{opacity:.75;cursor:progress}
@@ -46,22 +47,24 @@ a:focus-visible{outline:3px solid #1f5fd0;outline-offset:3px}
 <div id="bar" hidden><span id="stat"></span><span id="keys"><button id="hint">Hint</button><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="snd" aria-pressed="true">Sound on</button></span></div>
 <div id="card" class="card"><h1>Finding Einstein</h1>
 <p>He's somewhere in this crowd. Look for wild white hair <u>and</u> a white mustache. Plenty of people have one. Only he has both.</p>
-<p>Found him? Look closer. One tiny speck on him is a whole other painting, and he's hiding in that one too.</p>
+<p>Found him? Now zoom right into him. More paintings are hidden on him, too small to see from far away. Some lead nowhere, and he's only ever in one of them, so look for signs you're in the wrong place.</p>
 <p>Scroll or pinch to zoom. Drag to move. Click him when you're sure.</p>
 <button id="go" disabled>Mixing the paint…</button> <button id="resume" hidden>Carry on</button>
 <p class="plug">I also made <a href="https://store.steampowered.com/app/5607020/Mini_Golf_Shop_Simulator/" target="_blank" rel="noopener">Mini Golf Shop Simulator</a>, on Steam.</p></div>
 <div id="end" class="card" hidden><h1>You found him</h1><p>Twelve paintings deep, in an opera house full of lookalikes, you picked out the real Einstein.</p><p id="score"></p><button id="again">Start again</button> <button id="more">Keep looking around</button>
 <a class="ad" href="https://store.steampowered.com/app/5607020/Mini_Golf_Shop_Simulator/" target="_blank" rel="noopener"><img src="paint/minigolf.jpg" width="373" height="173" alt=""><span>I also made <b>Mini Golf Shop Simulator</b>. Build a course, run the shop, on Steam.</span></a></div>
 <div id="oops" class="card" hidden><h1>No paint</h1><p id="why"></p><button onclick="location.reload()">Try again</button></div>
-<script src="paint/common.js"></script>
-<script src="paint/valley2.js"></script>
-<script src="paint/einstein.js"></script>
-<script src="paint/people.js"></script>
-<script src="paint/engine.js"></script>
-<script src="paint/crowd.js"></script>
-<script src="paint/worlds1.js"></script>
-<script src="paint/worlds2.js"></script>
-<script src="paint/worlds3.js"></script>
-<script src="paint/portraits.js"></script>
-<script src="paint/app.js"></script>
+<script src="paint/common.js?v=2"></script>
+<script src="paint/valley2.js?v=2"></script>
+<script src="paint/einstein.js?v=2"></script>
+<script src="paint/people.js?v=2"></script>
+<script src="paint/signs.js?v=2"></script>
+<script src="paint/engine.js?v=2"></script>
+<script src="paint/crowd.js?v=2"></script><script src="paint/life.js?v=2"></script>
+<script src="paint/worlds1.js?v=2"></script>
+<script src="paint/worlds2.js?v=2"></script>
+<script src="paint/worlds3.js?v=2"></script>
+<script src="paint/worlds4.js?v=2"></script><script src="paint/worlds5.js?v=2"></script>
+<script src="paint/portraits.js?v=2"></script>
+<script src="paint/app.js?v=2"></script>
 </body></html>

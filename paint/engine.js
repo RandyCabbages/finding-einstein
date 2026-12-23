@@ -2,16 +2,24 @@
 const ASPECT=1.9;
 const V={add:(a,b)=>a.map((x,i)=>x+b[i]),sub:(a,b)=>a.map((x,i)=>x-b[i]),mul:(a,k)=>a.map(x=>x*k),dot:(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),norm:a=>{const l=Math.hypot(...a);return a.map(x=>x/l)},cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]};
 const SCENE_MAIN=`
-void main(){vec2 p2=(gl_FragCoord.xy-.5*S)/S.y/Z+vec2(X,Y);vec3 rd=normalize(CF*FL+CR*p2.x+CU*p2.y);vec3 col=vec3(0);float t=1e4,line=0.,walk=0.,light=1.;scene(RO,rd,col,t,line,walk,light);
- if(MODE>.5){o=vec4(t,walk,light,1.);}else{col=col/(1.+col*.34)*1.16;o=vec4(pow(clamp(col,0.,1.),vec3(.4545*1.55)),line);}gl_FragDepth=1.-1./(1.+t*.05);}`;
-const SCENE_HEAD=`uniform vec2 S;uniform float X,Y,Z,FL,MODE,fogD;uniform vec3 RO,CF,CR,CU,SUN,sunC,skyC,gndC,fogC;layout(location=0) out vec4 o;
+void main(){WET=0.;vec2 p2=(gl_FragCoord.xy-.5*S)/S.y/Z+vec2(X,Y);vec3 rd=normalize(CF*FL+CR*p2.x+CU*p2.y);vec3 col=vec3(0);float t=1e4,line=0.,walk=0.,light=1.;scene(RO,rd,col,t,line,walk,light);
+ if(MODE>.5){o=vec4(t,walk,light,WET);}else{col=col/(1.+col*.34)*1.16;o=vec4(pow(clamp(col,0.,1.),vec3(.4545*1.55)),line);}gl_FragDepth=1.-1./(1.+t*.05);}`;
+const SCENE_HEAD=`float WET;uniform sampler2D TX;uniform vec2 S;uniform float X,Y,Z,FL,MODE,fogD;uniform vec3 RO,CF,CR,CU,SUN,sunC,skyC,gndC,fogC;layout(location=0) out vec4 o;
 `;
 const COPY_FS=`#version 300 es
-precision highp float;uniform sampler2D A;uniform vec4 rc;uniform vec2 S;uniform float al,iris,aspect;uniform vec2 ic;out vec4 o;
+precision highp float;uniform sampler2D A;uniform vec4 rc;uniform vec2 S;uniform float al,iris,aspect;uniform vec2 ic,sl;uniform sampler2D BK;uniform vec4 bk;uniform float ink,wet;out vec4 o;
 float h(vec2 p){p=fract(p*vec2(.1031,.103));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.y*3.);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-void main(){vec2 u=(gl_FragCoord.xy-rc.xy)/rc.zw;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)discard;vec4 c=texture(A,u);float a=al;
- if(iris<90.){vec2 p=(u-.5)*vec2(aspect,1.)-ic;float w=vn(p*9.)*.10+vn(p*31.)*.05;a*=smoothstep(iris,iris*.72,length(p)+w*iris*1.2);float k=clamp((2.6-iris)/1.6,0.,1.);if(k>.001){vec2 e=min(u,1.-u)*vec2(aspect,1.);a*=smoothstep(0.,.16*k,min(e.x,e.y)-w*.7*k);}}
+float lm(vec3 c){return dot(c,vec3(.3,.59,.11));}
+/* a world soaking into his portrait: first only light and dark in the paint already there, then its own colour spreading from the middle */
+void soak(vec2 u,vec3 c){vec2 q=(u-.5)*vec2(aspect,1.);float cs=cos(sl.x),sn=sin(sl.x);vec2 p=vec2(cs*q.x+sn*q.y,(cs*q.y-sn*q.x)*sl.y);
+ float n=vn(q*3.2+7.)*.5+vn(q*8.+3.)*.28+vn(q*21.)*.15+vn(q*55.)*.07,r=length(p)/iris+(n-.5)*1.1;vec2 e=min(u,1.-u)*vec2(aspect,1.);float ed=min(e.x,e.y),wd=1.-wet;float sq=wet>=1.?1.:smoothstep(0.,.02+.26*wd,ed-clamp(n-.18,0.,1.)*.42*wd);
+ float a=al*mix(1.-smoothstep(.12,1.,r),1.,wet)*sq;
+ vec3 b=texture(BK,bk.xy+(u-.5)*bk.zw).rgb;float m=0.;for(int i=0;i<4;i++)for(int j=0;j<3;j++)m+=lm(texture(A,vec2((float(i)+.5)/4.,(float(j)+.5)/3.)).rgb);m/=12.;
+ float k=clamp(lm(c)/max(m,.05),.45,1.5);vec3 own=b*mix(1.,k,.72);float g=smoothstep(0.,1.,clamp(ink*2.3-r*.95*(1.-ink)-(n-.5)*.5*(1.-ink),0.,1.));
+ o=vec4(mix(own,mix(c,c*(b/max(lm(b),.08))*.9,.35*(1.-ink)),g),a);}
+void main(){vec2 u=(gl_FragCoord.xy-rc.xy)/rc.zw;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)discard;vec4 c=texture(A,u);float a=al;if(ink>=0.){soak(u,c.rgb);return;}
+ if(iris<90.){vec2 p=(u-.5)*vec2(aspect,1.)-ic;{float c=cos(sl.x),s=sin(sl.x);p=vec2(c*p.x+s*p.y,(c*p.y-s*p.x)*sl.y);}float w=vn(p*9.)*.10+vn(p*31.)*.05;a*=smoothstep(iris,iris*.72,length(p)+w*iris*1.2);float k=clamp((2.6-iris)/1.6,0.,1.);if(k>.001){vec2 e=min(u,1.-u)*vec2(aspect,1.);a*=smoothstep(0.,.16*k,min(e.x,e.y)-w*.7*k);}}
  o=vec4(c.rgb,a);}`;
 class Painter{
  constructor(cv){this.cv=cv;const g=this.g=cv.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:true});if(!g)throw new Error('nogl');if(!g.getExtension('EXT_color_buffer_float'))throw new Error('nofloat');g.getExtension('OES_texture_float_linear');this.par=g.getExtension('KHR_parallel_shader_compile');g.bindVertexArray(g.createVertexArray());this.progs={};this.pool={}}
@@ -22,10 +30,13 @@ class Painter{
  target(w,h,f,depth){const g=this.g,tex=this.tex(w,h,f),fb=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,fb);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,tex,0);let rb=null;if(depth){rb=g.createRenderbuffer();g.bindRenderbuffer(g.RENDERBUFFER,rb);g.renderbufferStorage(g.RENDERBUFFER,g.DEPTH_COMPONENT24,w,h);g.framebufferRenderbuffer(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.RENDERBUFFER,rb)}return{tex,fb,rb,w,h}}
  free(t){if(!t)return;const g=this.g;g.deleteTexture(t.tex);g.deleteFramebuffer(t.fb);if(t.rb)g.deleteRenderbuffer(t.rb)}
  work(w,h){const k=w+'x'+h;if(!this.pool[k]){const old=Object.keys(this.pool);if(old.length>2){const o=this.pool[old[0]];this.free(o.a);this.free(o.b);delete this.pool[old[0]]}this.pool[k]={a:this.target(w,h,'half',true),b:this.target(w,h,'half')}}return this.pool[k]}
- cam(P){if(P.cam)return P.cam;const f=V.norm(P.dir),r=V.norm(V.cross([0,1,0],f)),u=V.cross(f,r);return P.cam={RO:P.eye,CF:f,CR:r,CU:u,FL:P.fl,SUN:V.norm(P.sun),sunC:P.sunC,skyC:P.skyC,gndC:P.gndC,fogC:P.fogC,fogD:P.fogD}}
+ cam(P){if(P.cam)return P.cam;const f=V.norm(P.dir),r=V.norm(V.cross([0,1,0],f)),u=V.cross(f,r);return P.cam={RO:P.eye,CF:f,CR:r,CU:u,FL:P.fl,SUN:V.norm(P.sun),sunC:P.sunC,skyC:P.skyC,gndC:P.gndC,fogC:P.fogC,fogD:P.fogD,...(P.words?{TX:this.pic(P.words())}:{})}}
+ /* lettering drawn on an ordinary canvas, with smaller copies for reading from far off */
+ pic(cv){const g=this.g,t=g.createTexture();g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,t);g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,true);g.texImage2D(g.TEXTURE_2D,0,g.RGBA8,g.RGBA,g.UNSIGNED_BYTE,cv);g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,false);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);return{tex:t}}
+ get signs(){return this._signs??=this.pic(placards())}
  sceneProg(P){return this.prog(P.key,VS,LIB+(P.portrait?'':SCENE_HEAD)+P.glsl+(P.portrait?'':SCENE_MAIN))}
  people(){return[this.prog('person',QUAD_VS,LIB+PERSON_GLSL),this.prog('shadow',SHADOW_VS,SHADOW_FS)]}
- warm(){const a=[...this.people(),this.prog('smooth',VS,SMOOTH),this.prog('water',VS,WATER),this.prog('copy',VS,COPY_FS)];return a.every(p=>this.ready(p))}
+ warm(){const a=[...this.people(),this.prog('smooth',VS,SMOOTH),this.prog('water',VS,WATER),this.prog('copy',VS,COPY_FS)];return LETTERS.ok&&a.every(p=>this.ready(p))}
  /* read back where the ground is, what can be stood on, and how sunny it is there */
  probe(P){const g=this.g,w=760,h=400,t=this.target(w,h,'float');g.bindFramebuffer(g.FRAMEBUFFER,t.fb);g.viewport(0,0,w,h);g.disable(g.DEPTH_TEST);g.disable(g.BLEND);this.use(this.sceneProg(P),{...this.cam(P),S:[w,h],X:0,Y:0,Z:1,MODE:1});g.drawArrays(g.TRIANGLES,0,3);const d=new Float32Array(w*h*4);g.readPixels(0,0,w,h,g.RGBA,g.FLOAT,d);this.free(t);return P.map={w,h,d}}
  at(P,qx,qy){const m=P.map,x=Math.round(qx*m.h+m.w/2-.5),y=Math.round(qy*m.h+m.h/2-.5);if(x<0||y<0||x>=m.w||y>=m.h)return null;const i=(y*m.w+x)*4,t=m.d[i],C=P.cam,rd=V.norm(V.add(V.mul(C.CF,C.FL),V.add(V.mul(C.CR,qx),V.mul(C.CU,qy))));return{t,walk:m.d[i+1],light:m.d[i+2],p:V.add(C.RO,V.mul(rd,t))}}
@@ -36,10 +47,11 @@ class Painter{
   const order=[];for(let y=0;y<h;y+=T)for(let x=0;x<w;x+=T)order.push([x,y]);order.sort((a,b)=>Math.hypot(a[0]+T/2-w/2,a[1]+T/2-h/2)-Math.hypot(b[0]+T/2-w/2,b[1]+T/2-h/2));
   for(const[x,y]of order){if(g.isContextLost())throw new Error('lost');g.bindFramebuffer(g.FRAMEBUFFER,q.a.fb);g.viewport(0,0,w,h);g.enable(g.SCISSOR_TEST);g.scissor(x,y,T,T);g.disable(g.BLEND);g.enable(g.DEPTH_TEST);g.depthMask(true);g.depthFunc(g.ALWAYS);
    this.use(sp,{...(P.portrait?P.uni:this.cam(P)),...base,MODE:0});g.drawArrays(g.TRIANGLES,0,3);
-   if(P.data&&P.data.n){g.depthFunc(g.LEQUAL);g.depthMask(false);g.enable(g.BLEND);g.blendFuncSeparate(g.ZERO,g.SRC_COLOR,g.ZERO,g.ONE);this.use(ps,{D:P.data,...this.cam(P),...base,shC:P.shC||[.52,.54,.66]});g.drawArraysInstanced(g.TRIANGLE_STRIP,0,4,P.data.n);g.disable(g.BLEND);g.depthMask(true);this.use(pp,{D:P.data,...this.cam(P),...base,ONLY:-1});g.drawArraysInstanced(g.TRIANGLE_STRIP,0,4,P.data.n)}
+   if(P.data&&P.data.n){g.depthFunc(g.LEQUAL);g.depthMask(false);g.enable(g.BLEND);g.blendFuncSeparate(g.ZERO,g.SRC_COLOR,g.ZERO,g.ONE);this.use(ps,{D:P.data,...this.cam(P),...base,shC:P.shC||[.52,.54,.66]});g.drawArraysInstanced(g.TRIANGLE_STRIP,0,4,P.data.n);g.disable(g.BLEND);g.depthMask(true);this.use(pp,{D:P.data,SG:this.signs,...this.cam(P),...base,ONLY:-1});g.drawArraysInstanced(g.TRIANGLE_STRIP,0,4,P.data.n)}
    g.readPixels(x,y,1,1,g.RGBA,g.FLOAT,px);g.disable(g.SCISSOR_TEST);yield 'tile'}
   g.disable(g.SCISSOR_TEST);g.disable(g.DEPTH_TEST);g.disable(g.BLEND);g.viewport(0,0,w,h);g.bindFramebuffer(g.FRAMEBUFFER,q.b.fb);this.use(this.prog('smooth'),{S:[w,h],K,OFF,A:q.a});g.drawArrays(g.TRIANGLES,0,3);g.bindFramebuffer(g.FRAMEBUFFER,out.fb);g.viewport(0,0,out.w,out.h);this.use(this.prog('water'),{S:[w,h],K,OFF,PAD,line:.7,A:q.b,B:q.a});g.drawArrays(g.TRIANGLES,0,3);return true}
  /* many small pieces: only touch the pixels each one covers */
- tiles(list){const g=this.g,W=this.cv.width,H=this.cv.height;g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,W,H);g.disable(g.DEPTH_TEST);g.enable(g.SCISSOR_TEST);g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);for(const[tex,rc,al]of list){const x=Math.max(0,Math.floor(rc[0])),y=Math.max(0,Math.floor(rc[1])),w=Math.min(W,Math.ceil(rc[0]+rc[2]))-x,h=Math.min(H,Math.ceil(rc[1]+rc[3]))-y;if(w<=0||h<=0)continue;g.scissor(x,y,w,h);this.use(this.prog('copy'),{A:{tex},rc,S:[W,H],al,iris:99,ic:[0,0],aspect:ASPECT});g.drawArrays(g.TRIANGLES,0,3)}g.disable(g.SCISSOR_TEST);g.disable(g.BLEND)}
- blit(tex,rc,al=1,iris=99,ic=[0,0]){const g=this.g;g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,this.cv.width,this.cv.height);g.disable(g.DEPTH_TEST);g.disable(g.SCISSOR_TEST);g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);this.use(this.prog('copy'),{A:{tex},rc,S:[this.cv.width,this.cv.height],al,iris,ic,aspect:ASPECT});g.drawArrays(g.TRIANGLES,0,3);g.disable(g.BLEND)}
+ tiles(list){const g=this.g,W=this.cv.width,H=this.cv.height;g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,W,H);g.disable(g.DEPTH_TEST);g.enable(g.SCISSOR_TEST);g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);for(const[tex,rc,al]of list){const x=Math.max(0,Math.floor(rc[0])),y=Math.max(0,Math.floor(rc[1])),w=Math.min(W,Math.ceil(rc[0]+rc[2]))-x,h=Math.min(H,Math.ceil(rc[1]+rc[3]))-y;if(w<=0||h<=0)continue;g.scissor(x,y,w,h);this.use(this.prog('copy'),{A:{tex},rc,S:[W,H],al,iris:99,ic:[0,0],sl:[0,1],ink:-1,aspect:ASPECT});g.drawArrays(g.TRIANGLES,0,3)}g.disable(g.SCISSOR_TEST);g.disable(g.BLEND)}
+ blit(tex,rc,al=1,iris=99,sl=[0,1]){const g=this.g;g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,this.cv.width,this.cv.height);g.disable(g.DEPTH_TEST);g.disable(g.SCISSOR_TEST);g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);this.use(this.prog('copy'),{A:{tex},rc,S:[this.cv.width,this.cv.height],al,iris,ic:[0,0],sl,ink:-1,aspect:ASPECT});g.drawArrays(g.TRIANGLES,0,3);g.disable(g.BLEND)}
+ soak(tex,under,bk,rc,al,iris,sl,ink,wet){const g=this.g;g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,this.cv.width,this.cv.height);g.disable(g.DEPTH_TEST);g.disable(g.SCISSOR_TEST);g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);this.use(this.prog('copy'),{A:{tex},BK:{tex:under},bk,rc,S:[this.cv.width,this.cv.height],al,iris,ic:[0,0],sl,ink,wet,aspect:ASPECT});g.drawArrays(g.TRIANGLES,0,3);g.disable(g.BLEND)}
 }

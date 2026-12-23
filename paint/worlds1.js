@@ -15,7 +15,7 @@ void scene(vec3 ro,vec3 rd,out vec3 col,out float t,out float line,out float wal
   vec3 a=vec3(.7),em=vec3(0);float w=0.,wet=0.;mat(p,n,m,u,a,w,em,wet);vec3 lp=lamps(p,n);
   vec3 c=a*(sunC*max(dot(n,SUN),0.)*sh+mix(gndC,skyC,.5+.5*n.y)*ao+lp*ao)+em;
   float f=1.-exp(-u*fogD);c=mix(c,fogc(r),f);
-  if(b==0){t=u;walk=w*step(.8,gn.y);light=sh+LAMPK*dot(lp,vec3(.4));line=.04+.2*fract(m*.137)+.16*log(1.+u)/6.;}
+  if(b==0){t=u;WET=max(WET,wet);walk=w*step(.8,gn.y);light=sh+LAMPK*dot(lp,vec3(.4));line=.04+.2*fract(m*.137)+.16*log(1.+u)/6.;}
   col+=thr*c*(1.-wet);if(wet<.02)break;thr*=wet*mix(vec3(1),a*1.6,.35);O=p+n*.06;r=reflect(r,n);r.y=abs(r.y);}
  post(col,rd,t);}`;
 const DEF={lamps:'const float LAMPK=0.;vec3 lamps(vec3 p,vec3 n){return vec3(0);}',fogc:'vec3 fogc(vec3 d){return mix(fogC,fogC*1.12+sunC*.12,pow(max(dot(d,SUN),0.),4.));}',post:'void post(inout vec3 c,vec3 d,float t){}'};
